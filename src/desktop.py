@@ -242,7 +242,7 @@ class FilenameRules(QDialog):
 class Window(QMainWindow):
     def __init__(self, settings=None):
         super().__init__()
-        self.setWindowTitle(APP+'  ·  声学实验分析')
+        self.setWindowTitle(APP+'  ·  声学实验分析  /  PDF + TeX')
         self.setWindowIcon(QIcon(logo(96)))
         self.setMinimumSize(930,620)
         self.resize(1240,784)
@@ -450,20 +450,23 @@ class Window(QMainWindow):
         self.status.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         actions.addWidget(self.status,1)
         self.auto = QCheckBox('导入后填写报告')
-        self.auto.setToolTip('一次性拖入所有录音后，自动弹出报告信息，确认后才生成 PDF。')
+        self.auto.setToolTip('一次性拖入所有录音后，自动弹出报告信息，确认后才生成 PDF 和 TeX。')
         self.auto.setCursor(Qt.PointingHandCursor)
         actions.addWidget(self.auto)
         actions.addSpacing(6)
         self.issues = button('查看详情',self.show_issues,style='soft')
         self.issues.hide()
         actions.addWidget(self.issues)
-        self.open_btn = button('打开报告',lambda:open_path(self.last_report,self),'ext')
+        self.tex_btn = button('打开 TeX',lambda:open_path(self.last_report.with_suffix('.tex') if self.last_report else None,self),'braces','soft','打开与 PDF 同名的可编辑 XeLaTeX 源码')
+        actions.addWidget(self.tex_btn)
+        self.open_btn = button('打开 PDF',lambda:open_path(self.last_report,self),'ext')
         self.open_btn.hide()
+        self.tex_btn.hide()
         actions.addWidget(self.open_btn)
         self.stop_btn = button('取消',self.stop)
         self.stop_btn.hide()
         actions.addWidget(self.stop_btn)
-        self.run_btn = button('生成报告',self.generate,'arrow','primary','填写报告信息、分析录音并生成 PDF  Ctrl+Enter')
+        self.run_btn = button('生成报告',self.generate,'arrow','primary','填写报告信息、分析录音，同步生成 PDF 和 TeX  Ctrl+Enter')
         self.run_btn.setMinimumSize(133,41)
         actions.addWidget(self.run_btn)
         main.addLayout(actions)
@@ -477,7 +480,7 @@ class Window(QMainWindow):
         title.addStretch()
         title.addWidget(button('清空记录',self.clear_history,style='soft'))
         lay.addLayout(title)
-        lay.addWidget(label('双击打开 PDF。清空记录不会删除已保存的文件。','sub'))
+        lay.addWidget(label('双击打开 PDF。可在相同目录找到同名 TeX 源码。','sub'))
         self.hist = table(['实验报告','实测条数','保存目录'])
         self.hist.horizontalHeader().setSectionResizeMode(0,QHeaderView.Stretch)
         self.hist.setColumnWidth(1,90)
@@ -522,7 +525,7 @@ class Window(QMainWindow):
             open_path(p.parent if folder else p,self)
 
     def clear_history(self):
-        if self.history and QMessageBox.question(self,'清空记录','只清空列表，不删除 PDF。是否继续？')==QMessageBox.Yes:
+        if self.history and QMessageBox.question(self,'清空记录','只清空列表，不删除 PDF 和 TeX。是否继续？')==QMessageBox.Yes:
             self.history = []
             self.settings.remove('history')
             self.refresh_history()
@@ -543,6 +546,7 @@ class Window(QMainWindow):
         self.result = self.last_report = None
         self.issues.hide()
         self.open_btn.hide()
+        self.tex_btn.hide()
 
     def select_profile(self,name):
         if self.busy:
@@ -784,6 +788,7 @@ class Window(QMainWindow):
             self.dir_label.setToolTip(str(self.out))
             self.last_report=None
             self.open_btn.hide()
+            self.tex_btn.hide()
             self.set_status('保存目录已更改。')
 
     def pick_attach(self,key):
@@ -939,7 +944,7 @@ class Window(QMainWindow):
             if not self.show_issues(confirm=True):
                 return
         output = self.out
-        self.run_task(lambda t:export_pdf(result,meta,output),self.saved,'正在排版 PDF…',False)
+        self.run_task(lambda t:export_pdf(result,meta,output),self.saved,'正在生成 PDF 和 TeX…',False)
 
     def show_issues(self,confirm=False):
         r = self.result
@@ -965,13 +970,14 @@ class Window(QMainWindow):
     def saved(self,path):
         self.last_report = path
         self.open_btn.show()
+        self.tex_btn.setVisible(path.with_suffix('.tex').is_file())
         n = len(self.result.rows)
         parts = [f'{n} 条实测']
         if self.result.noise:
             parts.append('底噪')
         if self.result.model:
             parts.append(f'{len(self.result.model)} 条模拟')
-        self.set_status('已保存  ·  '+'、'.join(parts),'done')
+        self.set_status('已保存 PDF + TeX  ·  '+'、'.join(parts),'done')
         self.history = ([(str(path),n)]+[entry for entry in self.history if entry[0]!=str(path)])[:40]
         self.settings.setValue('history',json.dumps(self.history,ensure_ascii=False))
         self.refresh_history()
@@ -987,10 +993,10 @@ class Window(QMainWindow):
         <p><b>测点距离_音响距门_开角_声源频率_木棍伸出长.wav</b><br/>{EXAMPLE}<br/>距离、伸出长用 cm，开角用度，频率用 Hz。允许纯数字字段。木棍伸出长为 0 时强制按 0°；测点距离按文件名读取。</p>
         <p><b>自定义文件名规则（Ctrl+T）</b></p><p>在“门缝隔音”方案中点击“文件名规则”。用 _ 分段，{{}} 提取数字，* 忽略同段内的其他文字，独立的 * 跳过一整段。示例：<b>{{}}_{{}}*_*{{}}_...</b>，末尾 ... 按默认顺序补齐剩余字段。也可写成 D{{}}cm_{{}}cm_{{}}deg_{{}}Hz_l{{}}cm。要改变字段顺序，点“按字段名”再移动片段。预览可切换录音；应用后会重新识别当前列表，并为下次启动记住模板。</p>
         <p><b>2　选择实验方案</b></p><p>“通用频谱”支持任意文件名；“频率响应”提供样品、距离、频率和计算式示例；“分段电平差”按公共分界时间比较前后两段。点“新建方案”设置字段、模板、时段、频段或目标频率，并添加自定义函数和结果列。公共字段在报告信息中填写。内置示例可另存副本。门缝隔音方案可另附底噪和 COMSOL 数据。</p>
-        <p><b>3　生成 PDF</b></p><p>按 Ctrl+Enter 或点击“生成报告”，在弹窗中核对标题、日期、课题组、人员和温湿度，确认后开始分析。也可勾选“导入后填写报告”。日期优先识别 Session_YYYYMMDD_HHMMSS。</p>
+        <p><b>3　生成 PDF 和 TeX</b></p><p>按 Ctrl+Enter 或点击“生成报告”，在弹窗中核对标题、日期、课题组、人员和温湿度，确认后开始分析。也可勾选“导入后填写报告”。日期优先识别 Session_YYYYMMDD_HHMMSS。同目录生成同名 PDF 和 UTF-8 编码的 TeX 源文件，重名时同步编号。用 XeLaTeX 编译源码时建议另选输出目录，避免覆盖原 PDF。</p>
         <p>门缝隔音方案默认只在内存截取第 3–13 秒，对中间最多 262,144 点去均值、加 Hann 窗并做 FFT。仅选标称频率附近的清晰谱峰，不自动降噪或扣减底噪。重复工况分表保留，缺测以破折号表示。</p>
         <p><b>4　核对 WAV 来源</b></p><p>主表中的“来源”与界面的编号一致。点击 PDF 中的 W01 等编号，可跳到文末索引核对原始目录、文件名、主频和幅值，再点索引编号返回。B01 代表底噪录音。模拟数据不分配 WAV 编号。</p>
-        <p>没有检出目标音、文件名不合规或录音过短时会明确提示，不会填入假数据。双击录音可查看完整路径和说明。报告按实验日期命名，不覆盖同名文件。PDF 的来源索引含录音目录，分享前请核对。</p>''')
+        <p>没有检出目标音、文件名不合规或录音过短时会明确提示，不会填入假数据。双击录音可查看完整路径和说明。报告按实验日期命名，不覆盖同名文件。PDF 和 TeX 的来源索引含录音目录，分享前请核对。</p>''')
         outer.addWidget(info)
         outer.addWidget(button('知道了',d.accept,style='primary'),0,Qt.AlignRight)
         d.exec()

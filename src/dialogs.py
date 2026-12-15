@@ -32,7 +32,7 @@ class ReportInfo(QDialog):
         row=bar()
         row.addWidget(label('报告信息','title'))
         row.addStretch()
-        row.addWidget(label(f'{len(parent.paths)} 份录音  ·  PDF','sub'))
+        row.addWidget(label(f'{len(parent.paths)} 份录音  ·  PDF + TeX','sub'))
         lay.addLayout(row)
         self.title=QLineEdit(prev.title if prev and prev.title else (p.name+'实验报告' if p else TITLE))
         self.title.setMaxLength(36)
@@ -128,7 +128,7 @@ class ReportInfo(QDialog):
     def description(self,*args):
         parent=self.parentWidget()
         meta=Metadata(self.date.date().toPython(),profile=parent.profile)
-        self.message.setText(report_stem(meta)+'.pdf')
+        self.message.setText(report_stem(meta)+'  ·  .pdf + .tex')
         self.message.setStyleSheet('')
 
     def confirm(self):
@@ -298,7 +298,7 @@ class ProfileEditor(QDialog):
     def formulas_tab(self):
         lay=self.page('计算函数与结果列')
         row=bar()
-        row.addWidget(label('函数可被后续行调用，结果列会写入表格和 PDF。','sub'))
+        row.addWidget(label('函数可被后续行调用，结果列会写入表格、PDF 和 TeX。','sub'))
         row.addStretch()
         row.addWidget(button('添加函数',lambda:self.add_calc(Calculation('增益(x, y)','','db(x / y)')),'plus','soft'))
         row.addWidget(button('添加结果列',lambda:self.add_calc(),'plus','soft'))

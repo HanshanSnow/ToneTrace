@@ -1,0 +1,83 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% ToneTrace | 自包含报告。此文件无需 WAV、工作簿或外部图片即可编译。
+% 为保留同名原始 PDF，请在副本目录编译，或指定单独的 -output-directory。
+% 数值是分析完成时的快照；修改计算式不会自动重算结果。
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=14.2mm,top=14mm,bottom=18mm,footskip=9mm]{geometry}
+\usepackage{fontspec,xeCJK,booktabs,array,longtable,graphicx}
+\usepackage[unicode,hidelinks]{hyperref}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{SimSun}{%
+  \IfFontExistsTF{SimHei}{\setCJKmainfont[BoldFont=SimHei]{SimSun}}{\setCJKmainfont[AutoFakeBold=2]{SimSun}}%
+}{\setCJKmainfont[BoldFont=FandolHei-Regular.otf]{FandolSong-Regular.otf}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{0pt}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.42}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{#1}}
+\newcommand{\PageTitle}[1]{\begin{center}\fontsize{18}{23}\selectfont\bfseries #1\end{center}}
+\newcommand{\TableTitle}[1]{\textbf{\normalsize #1}}
+\newcommand{\ToWav}[1]{\hypertarget{row-#1}{}\hyperlink{wav-#1}{#1}}
+\newcommand{\Again}[1]{\hyperlink{wav-#1}{#1}}
+\newcommand{\ToData}[1]{\hypertarget{wav-#1}{}\hyperlink{row-#1}{#1}}
+\newsavebox{\TTbox}
+\newcommand{\Fit}[1]{\sbox{\TTbox}{#1}\ifdim\wd\TTbox>\dimexpr\linewidth-2pt\relax\resizebox{\dimexpr\linewidth-2pt\relax}{!}{\usebox{\TTbox}}\else\usebox{\TTbox}\fi}
+\begin{document}
+
+\PageTitle{参考电平对比实验报告（合成信号示例）}
+\begin{tabular}{L{.125\linewidth}L{.38\linewidth}L{.12\linewidth}L{.374\linewidth}}
+\textbf{实验课题组} & \Fit{ToneTrace 示例} & \textbf{实验人员} & \Fit{—} \\
+\textbf{实验日期} & \Fit{2026年12月15日} & \textbf{环境条件} & \Fit{未记录} \\
+\end{tabular}\par
+\small
+分析区间：0 s 至 录音末尾。第 1 声道，选段去均值后加 Hann 窗做 FFT。\par
+目标频率：频率。来源编号见文末 WAV 索引。\par
+参考电平：-20 dBFS\par
+\begin{longtable}{C{0.085306\linewidth}C{0.130528\linewidth}C{0.130528\linewidth}C{0.130528\linewidth}C{0.130528\linewidth}C{0.130528\linewidth}C{0.130528\linewidth}C{0.130528\linewidth}}
+\multicolumn{8}{c}{\TableTitle{表 1\quad{}实验数据}} \\[3pt]
+\toprule
+\textbf{来源} & \textbf{\Fit{样品}} & \textbf{\Fit{距离 / cm}} & \textbf{\Fit{频率 / Hz}} & \textbf{\Fit{主频 / Hz}} & \textbf{\Fit{幅值 / dBFS}} & \textbf{\Fit{相对电平 / dB}} & \textbf{\Fit{频偏 / Hz}} \\
+\midrule
+\endfirsthead
+\multicolumn{8}{c}{\TableTitle{表 1\quad{}实验数据（续）}} \\[3pt]
+\toprule
+\textbf{来源} & \textbf{\Fit{样品}} & \textbf{\Fit{距离 / cm}} & \textbf{\Fit{频率 / Hz}} & \textbf{\Fit{主频 / Hz}} & \textbf{\Fit{幅值 / dBFS}} & \textbf{\Fit{相对电平 / dB}} & \textbf{\Fit{频偏 / Hz}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\ToWav{W01} & \Fit{样品A} & \Fit{25} & \Fit{500} & \Fit{500.0000} & \Fit{-20.0000} & \Fit{0} & \Fit{0} \\
+\ToWav{W02} & \Fit{样品A} & \Fit{50} & \Fit{750} & \Fit{750.5000} & \Fit{-26.0000} & \Fit{-6} & \Fit{0.5} \\
+\ToWav{W03} & \Fit{样品B} & \Fit{25} & \Fit{500} & \Fit{499.5000} & \Fit{-23.0000} & \Fit{-3} & \Fit{-0.5} \\
+\ToWav{W04} & \Fit{样品B} & \Fit{50} & \Fit{750} & \Fit{750.0000} & \Fit{-29.0000} & \Fit{-9} & \Fit{0} \\
+\end{longtable}
+\medskip\textbf{\normalsize 计算式}\par\nopagebreak
+电平差(x, y) = x - y\par
+相对电平 = round(电平差(幅值, 参考电平), 4)\quad{}（dB）\par
+频偏 = round(主频 - 频率, 4)\quad{}（Hz）\par
+\clearpage
+\PageTitle{WAV 来源索引}
+实测录音 4 份。分析声道：第 1 声道。\par
+\begin{longtable}{C{0.077551\linewidth}L{0.508492\linewidth}C{0.126020\linewidth}C{0.137653\linewidth}C{0.149285\linewidth}}
+\toprule
+\textbf{\Fit{编号}} & \textbf{\Fit{WAV 文件名}} & \textbf{\Fit{目标 / Hz}} & \textbf{\Fit{主频 / Hz}} & \textbf{\Fit{幅值 / dBFS}} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\Fit{编号}} & \textbf{\Fit{WAV 文件名}} & \textbf{\Fit{目标 / Hz}} & \textbf{\Fit{主频 / Hz}} & \textbf{\Fit{幅值 / dBFS}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{5}{l}{\Fit{目录：examples\textbackslash{}参考电平对比\textbackslash{}合成录音}} \\*
+\ToData{W01} & \Fit{样品A\_25cm\_500Hz.wav} & \Fit{500} & \Fit{500.0000} & \Fit{-20.0000} \\
+\ToData{W02} & \Fit{样品A\_50cm\_750Hz.wav} & \Fit{750} & \Fit{750.5000} & \Fit{-26.0000} \\
+\ToData{W03} & \Fit{样品B\_25cm\_500Hz.wav} & \Fit{500} & \Fit{499.5000} & \Fit{-23.0000} \\
+\ToData{W04} & \Fit{样品B\_50cm\_750Hz.wav} & \Fit{750} & \Fit{750.0000} & \Fit{-29.0000} \\
+\end{longtable}
+\end{document}

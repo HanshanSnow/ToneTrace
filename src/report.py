@@ -494,32 +494,52 @@ def report_stem(meta):
     return f'实验报告-{name}-{meta.date_text}'
 
 
+def _publish(tmp, dest):
+    """Publish only to a nonexistent path. Never replace an edited report."""
+    if os.name == 'nt':
+        tmp.rename(dest)
+    else:
+        os.link(tmp,dest)
+
+
 def export_pdf(result: Batch, meta: Metadata, folder: Path) -> Path:
-    """Publish only a complete PDF, never replacing any previous file."""
+    """Write a matched PDF/TeX pair; the historical return value remains the PDF path."""
     import tempfile
+    from tex_report import render_tex
     meta.validate()
-    payload = Writer(meta).render(result)
+    pdf_bytes = Writer(meta).render(result)
+    tex_bytes = render_tex(result,meta).encode('utf-8')
     folder.mkdir(exist_ok=True,parents=True)
     stem = report_stem(meta)
-    with tempfile.NamedTemporaryFile(dir=folder, prefix='.si-',suffix='.tmp',delete=False) as handle:
-        tmp = Path(handle.name)
+    for number in range(1,10000):
+        root = stem+('' if number==1 else f' ({number})')
+        pdf,tex = (folder/(root+ext) for ext in ('.pdf','.tex'))
+        if pdf.exists() or tex.exists():
+            continue
+        staged=[]
+        owner=None
         try:
-            handle.write(payload)
-        except BaseException:
-            handle.close()
-            tmp.unlink(missing_ok=True)
-            raise
-    try:
-        for number in range(1,10000):
-            dest = folder/(stem+('' if number==1 else f' ({number})')+'.pdf')
-            try:
-                if os.name == 'nt':
-                    tmp.rename(dest)  # Atomic no-replace on Windows.
-                else:
-                    os.link(tmp,dest)
-                return dest
-            except FileExistsError:
-                continue
-        raise FileExistsError('同名文件过多，请更换保存目录')
-    finally:
-        tmp.unlink(missing_ok=True)
+            for buf in (tex_bytes,pdf_bytes):
+                with tempfile.NamedTemporaryFile(dir=folder,prefix='.tt-',suffix='.tmp',delete=False) as f:
+                    staged.append(Path(f.name))
+                    f.write(buf)
+            stat=staged[0].stat()
+            _publish(staged[0],tex)
+            owner=stat
+            _publish(staged[1],pdf)
+            return pdf
+        except BaseException as exc:
+            # Roll back only our own just-published, untouched sidecar.
+            if owner is not None:
+                try:
+                    now=tex.stat(follow_symlinks=False)
+                    if os.path.samestat(owner,now) and now.st_size==owner.st_size and now.st_mtime_ns==owner.st_mtime_ns:
+                        tex.unlink()
+                except FileNotFoundError:
+                    pass
+            if not isinstance(exc, FileExistsError):
+                raise
+        finally:
+            for path in staged:
+                path.unlink(missing_ok=True)
+    raise FileExistsError('同名文件过多，请更换保存目录')

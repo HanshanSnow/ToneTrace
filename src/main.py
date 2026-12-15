@@ -9,7 +9,7 @@ from experiments import DEFAULT_OUTPUT, Profile, PRESETS, DOOR
 
 
 def batch_main(argv):
-    parser = argparse.ArgumentParser(description='ToneTrace · 批量分析声学实验 WAV，输出三线表 PDF')
+    parser = argparse.ArgumentParser(description='ToneTrace · 批量分析声学实验 WAV，输出三线表 PDF 和可编辑 TeX')
     parser.add_argument('inputs', nargs='+', type=Path, help='WAV 文件或录音目录')
     parser.add_argument('--output',default=DEFAULT_OUTPUT,type=Path,help='报告保存目录')
     parser.add_argument('--date',type=date.fromisoformat,help='实验日期 YYYY-MM-DD，默认从 Session 目录识别')
@@ -76,7 +76,7 @@ def batch_main(argv):
     for warning in result.warnings:
         print(warning,file=sys.stderr)
     output = export_pdf(result,meta,args.output)
-    print(f'已写入 {output}（实测 {len(result.rows)} 条，模拟 {len(result.model)} 条）')
+    print(f'已写入 {output} 及 {Path(output).with_suffix(".tex")}（实测 {len(result.rows)} 条，模拟 {len(result.model)} 条）')
     return 0
 
 

@@ -17,3 +17,13 @@ dist/
 *.pdf
 !docs/ToneTrace-Guide-zh-CN.pdf
 !docs/example-report.pdf
+*.tex
+!docs/example-report.tex
+*.msi
+*.wixobj
+*.wixpdb
+*.aux
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

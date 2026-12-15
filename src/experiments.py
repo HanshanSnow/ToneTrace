@@ -13,7 +13,7 @@ from pathlib import Path
 from formulas import compile_formulas
 
 APP = 'ToneTrace'
-VERSION = '2.0'
+VERSION = '2.1'
 DEFAULT_OUTPUT = Path.home() / 'ToneTrace' / '实验报告'
 DOOR = '门缝隔音'
 KINDS = ('数值', '文本', '公共数值', '公共文本')
