@@ -1,0 +1,49 @@
+{
+  "name": "参考电平对比",
+  "template": "{样品}_{距离}cm_{频率}Hz",
+  "fields": [
+    {
+      "name": "样品",
+      "unit": "",
+      "kind": "文本"
+    },
+    {
+      "name": "距离",
+      "unit": "cm",
+      "kind": "数值"
+    },
+    {
+      "name": "频率",
+      "unit": "Hz",
+      "kind": "数值"
+    },
+    {
+      "name": "参考电平",
+      "unit": "dBFS",
+      "kind": "公共数值"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "电平差(x, y)",
+      "unit": "",
+      "expression": "x - y"
+    },
+    {
+      "name": "相对电平",
+      "unit": "dB",
+      "expression": "round(电平差(幅值, 参考电平), 4)"
+    },
+    {
+      "name": "频偏",
+      "unit": "Hz",
+      "expression": "round(主频 - 频率, 4)"
+    }
+  ],
+  "target": "频率",
+  "low": 0,
+  "high": 0,
+  "start": 0,
+  "duration": 0,
+  "channel": 1
+}
